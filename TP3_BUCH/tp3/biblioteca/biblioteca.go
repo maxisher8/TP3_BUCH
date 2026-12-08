@@ -1,10 +1,10 @@
 package biblioteca
 
 import (
-	TDACola "TP3_BUCH/tp3/tdas/cola"
-	TDADiccionario "TP3_BUCH/tp3/tdas/diccionario"
-	TDAGrafo "TP3_BUCH/tp3/tdas/grafo"
-	TDAPila "TP3_BUCH/tp3/tdas/pila"
+	TDAGrafo "tp3/grafo"
+	TDACola "tdas/cola"
+	TDADiccionario "tdas/diccionario"
+	TDAPila "tdas/pila"
 )
 
 const (

@@ -1,7 +1,7 @@
 package grafo
 
 import (
-	TDADiccionario "TP3_BUCH/tp3/tdas/diccionario"
+	TDADiccionario "tdas/diccionario"
 )
 
 const (
@@ -23,6 +23,10 @@ func CrearGrafo[K comparable](dirigido bool) Grafo[K] {
 
 func (grafo *grafoDiccionario[K]) AgregarVertice(v K) {
 	grafo.vertices.Guardar(v, TDADiccionario.CrearHash[K, int]())
+}
+
+func (grafo *grafoDiccionario[K]) HayVertice(v K) bool {
+	return grafo.vertices.Pertenece(v)
 }
 
 func (grafo *grafoDiccionario[K]) BorrarVertice(v K) {
@@ -92,3 +96,4 @@ func (grafo *grafoDiccionario[K]) verificarExistenciaVertice(v K) {
 		panic(_MENSAJE_NO_VERTICE)
 	}
 }
+

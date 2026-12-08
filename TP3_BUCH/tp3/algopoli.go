@@ -1,16 +1,9 @@
 package main
 
 import (
-	biblioteca "TP3_BUCH/tp3/biblioteca"
-	TDADiccionario "TP3_BUCH/tp3/tdas/diccionario"
-	TDAGrafo "TP3_BUCH/tp3/tdas/grafo"
-	"fmt"
+	"tp3/biblioteca"
+	TDAGrafo "tp3/grafo"
 )
-
-type algoPoli struct {
-	grafo   TDAGrafo.Grafo[string]
-	ranking []string   // nil hasta el primer mas_imp o persecucion
-}
 
 const (
 	_SEGUIMIENTO_IMPOSIBLE = "Seguimiento imposible"

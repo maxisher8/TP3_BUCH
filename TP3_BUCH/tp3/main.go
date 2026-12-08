@@ -4,8 +4,9 @@ import (
 	"bufio"
 	"fmt"
 	"os"
-	"strconv"
 	"strings"
+
+	TDAGrafo "tp3/grafo"
 )
 
 const _SEPARADOR_TSV = "\t"
@@ -17,6 +18,11 @@ func main() {
 	}
 
 	grafo := cargarGrafo(os.Args[1])
+	if grafo == nil {
+		fmt.Fprintln(os.Stderr, "Error al leer el archivo:", os.Args[1])
+		os.Exit(1)
+	}
+
 	algopoli := &algoPoli{grafo: grafo}
 
 	entrada := bufio.NewScanner(os.Stdin)

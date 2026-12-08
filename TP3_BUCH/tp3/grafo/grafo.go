@@ -1,22 +1,25 @@
 package grafo
 
-type grafo interface {
+type Grafo[K comparable] interface {
 
-	// Agrega el vértice v. Sin ninguna restricción.
+	// Agrega el vértice v. Si ya existía, no hace nada.
 	AgregarVertice(v K)
 
-	// Borra el vértice v y todas las aristas que lo tocan. Si v no existe en el grafo, entra en pánico con el mensaje: "No existe el vertice en el grafo".
+	// Devuelve true si v pertenece al grafo.
+	HayVertice(v K) bool
+
+	// Borra el vértice v y todas las aristas que lo tocan. Si v no pertenece al grafo, entra en pánico.
 	BorrarVertice(v K)
 
-	// Agrega la arista v -> w (y w -> v si el grafo no es dirigido). Si alguno de los vértices no existe, entra en pánico con el mensaje: "No existe el vertice en el grafo".
+	// Agrega la arista v -> w (y w -> v si el grafo no es dirigido). Si alguno de los vértices no existe, entra en pánico.
 	AgregarArista(v, w K, peso int)
 
-	// Devuelve el peso de la arista v -> w. Si no existe alguno de los vértices, entra en pánico con el mensaje: "No existe el vertice en el grafo".
+	// Devuelve el peso de la arista v -> w. Si no existe, entra en pánico.
 	Peso(v, w K) int
 
-	// Devuelve todos los vértices del grafo. Si el grafo es dirigido, devuelve todos los vértices w tales que existe la arista v -> w. Si v no existe, entra en pánico con el mensaje: "No existe el vertice en el grafo".
+	// Devuelve todos los vértices del grafo.
 	ObtenerVertices() []K
 
-	// Devuelve los vértices w tales que existe la arista v -> w. Si v no existe, entra en pánico con el mensaje: "No existe el vertice en el grafo".
+	// Devuelve los vértices w tales que existe la arista v -> w. Si v no pertenece al grafo, entra en pánico.
 	Adyacentes(v K) []K
 }
