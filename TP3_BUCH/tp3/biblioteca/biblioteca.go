@@ -10,9 +10,10 @@ import (
 const (
 	SIN_LIMITE = -1
 )
+
 /*    5 / 7      */
 
-func BFS[K comparable]( grafo TDAGrafo.Grafo[K], origenes []K, limite int, padres TDADiccionario.Diccionario[K, K], orden TDADiccionario.Diccionario[K, int], visitar func(v, w K, esNuevo bool) bool) {
+func bfs[K comparable](grafo TDAGrafo.Grafo[K], origenes []K, limite int, padres TDADiccionario.Diccionario[K, K], orden TDADiccionario.Diccionario[K, int], visitar func(v, w K, esNuevo bool) bool) {
 	cola := TDACola.CrearColaEnlazada[K]()
 
 	for _, origen := range origenes {
@@ -76,7 +77,7 @@ func CaminoMinimoOrigenDestino[K comparable](grafo TDAGrafo.Grafo[K], origen, de
 	padres := TDADiccionario.CrearHash[K, K]()
 	orden := TDADiccionario.CrearHash[K, int]()
 
-	BFS(grafo, []K{origen}, SIN_LIMITE, padres, orden, func(v, w K, esNuevo bool) bool {
+	bfs(grafo, []K{origen}, SIN_LIMITE, padres, orden, func(v, w K, esNuevo bool) bool {
 		return w != destino
 	})
 
@@ -89,7 +90,7 @@ func CaminoMinimoOrigenDestino[K comparable](grafo TDAGrafo.Grafo[K], origen, de
 
 /****** 3 - Persecución rápida ********/
 
-func verificarValidez(origenes []K, grafo TDAGrafo.Grafo[K]) []K {
+func verificarValidez[K comparable](origenes []K, grafo TDAGrafo.Grafo[K]) []K {
 	validos := []K{}
 	for _, origen := range origenes {
 		if grafo.HayVertice(origen) {
@@ -131,7 +132,7 @@ func CaminoMinimoAObjetivos[K comparable](grafo TDAGrafo.Grafo[K], origenes []K,
 	padres := TDADiccionario.CrearHash[K, K]()
 	orden := TDADiccionario.CrearHash[K, int]()
 
-	BFS(grafo, validos, SIN_LIMITE, padres, orden, func(v, w K, esNuevo bool) bool {
+	bfs(grafo, origenesExistentes, SIN_LIMITE, padres, orden, func(v, w K, esNuevo bool) bool {
 		if !esNuevo {
 			return true
 		}
@@ -164,7 +165,7 @@ func VerticesHastaDistancia[K comparable](grafo TDAGrafo.Grafo[K], origen K, n i
 	padres := TDADiccionario.CrearHash[K, K]()
 	orden := TDADiccionario.CrearHash[K, int]()
 
-	BFS(grafo, []K{origen}, n, padres, orden, func(v, w K, esNuevo bool) bool {
+	bfs(grafo, []K{origen}, n, padres, orden, func(v, w K, esNuevo bool) bool {
 		if esNuevo {
 			resultado = append(resultado, w)
 		}
@@ -186,7 +187,7 @@ func CicloCamino[K comparable](grafo TDAGrafo.Grafo[K], origen K) []K {
 	var cierre K
 	encontrado := false
 
-	BFS(grafo, []K{origen}, SIN_LIMITE, padres, orden, func(v, w K, esNuevo bool) bool {
+	bfs(grafo, []K{origen}, SIN_LIMITE, padres, orden, func(v, w K, esNuevo bool) bool {
 		if w == origen {
 			cierre = v
 			encontrado = true
@@ -256,4 +257,3 @@ func dfsCFC[K comparable](grafo TDAGrafo.Grafo[K], v K, visitados TDADiccionario
 		*cfcs = append(*cfcs, nuevaCFC)
 	}
 }
-
