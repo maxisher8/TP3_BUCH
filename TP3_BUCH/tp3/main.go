@@ -9,15 +9,19 @@ import (
 	TDAGrafo "tp3/grafo"
 )
 
-const _SEPARADOR_TSV = "\t"
+const (
+	_SEPARADOR_TSV      = "\t"
+	_ARGUMENTOS_MINIMOS = 2
+	_ARGUMENTO_CMD      = 1
+)
 
 func main() {
-	if len(os.Args) != 2 {
+	if len(os.Args) != _ARGUMENTOS_MINIMOS {
 		fmt.Fprintln(os.Stderr, "Uso: ./algopoli <archivo.tsv>")
 		os.Exit(1)
 	}
 
-	grafo := cargarGrafo(os.Args[1])
+	grafo := cargarGrafo(os.Args[_ARGUMENTO_CMD])
 	if grafo == nil {
 		fmt.Fprintln(os.Stderr, "Error al leer el archivo:", os.Args[1])
 		os.Exit(1)
@@ -31,7 +35,7 @@ func main() {
 	}
 }
 
-func cargarGrafo(ruta string) (TDAGrafo.Grafo[string]) {
+func cargarGrafo(ruta string) TDAGrafo.Grafo[string] {
 	archivo, err := os.Open(ruta)
 	if err != nil {
 		return nil
@@ -43,7 +47,7 @@ func cargarGrafo(ruta string) (TDAGrafo.Grafo[string]) {
 
 	for scanner.Scan() {
 		campos := strings.Split(scanner.Text(), _SEPARADOR_TSV)
-		if len(campos) != 2 {
+		if len(campos) != _ARGUMENTOS_MINIMOS {
 			continue
 		}
 

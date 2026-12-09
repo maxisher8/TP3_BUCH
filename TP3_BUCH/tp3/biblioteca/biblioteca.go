@@ -1,28 +1,27 @@
 package biblioteca
 
 import (
-	TDAGrafo "tp3/grafo"
-	TDACola "tdas/cola"
-	TDADiccionario "tdas/diccionario"
-	TDAPila "tdas/pila"
-	TDAHeap "tdas/cola_prioridad"
 	"math"
 	"math/rand"
+	TDACola "tdas/cola"
+	TDAHeap "tdas/cola_prioridad"
+	TDADiccionario "tdas/diccionario"
+	TDAPila "tdas/pila"
+	TDAGrafo "tp3/grafo"
 )
 
 const (
-	_SIN_LIMITE = -1
-	_AMORTIGUACION   = 0.85 //lo que dice en el apunte de wiki del enunciado
-	_TOLERANCIA      = 0.000001 //más precision 
-	_RESULTADO_MAYOR = 1
-	_RESULTADO_MENOR = -1
-	_RESULTADO_IGUAL = 0
+	_SIN_LIMITE                  = -1
+	_AMORTIGUACION               = 0.85     //lo que dice en el apunte de wiki del enunciado
+	_TOLERANCIA                  = 0.000001 //más precision
+	_RESULTADO_MAYOR             = 1
+	_RESULTADO_MENOR             = -1
+	_RESULTADO_IGUAL             = 0
 	_MAX_ITERACIONES_COMUNIDADES = 100
 )
 
-/*    5 / 7      */
 
-func bfs[K comparable](grafo TDAGrafo.Grafo[K], origenes []K, limite int, padres TDADiccionario.Diccionario[K, K], orden TDADiccionario.Diccionario[K, int], visitar func(v, w K, esNuevo bool) bool) {
+func bfs[K comparable](grafo TDAGrafo.Grafo[K], origenes []K, limite int, padres TDADiccionario.Diccionario[K, K], orden TDADiccionario.Diccionario[K, int], visitar func(v, w K) bool) {
 	cola := TDACola.CrearColaEnlazada[K]()
 	for _, origen := range origenes {
 		if !orden.Pertenece(origen) {
@@ -36,13 +35,13 @@ func bfs[K comparable](grafo TDAGrafo.Grafo[K], origenes []K, limite int, padres
 			continue
 		}
 		for _, w := range grafo.Adyacentes(v) {
-			esNuevo := !orden.Pertenece(w)
-			if esNuevo {
-				orden.Guardar(w, orden.Obtener(v)+1)
-				padres.Guardar(w, v)
-				cola.Encolar(w)
+			if orden.Pertenece(w) {
+				continue
 			}
-			if !visitar(v, w, esNuevo) {
+			orden.Guardar(w, orden.Obtener(v)+1)
+			padres.Guardar(w, v)
+			cola.Encolar(w)
+			if !visitar(v, w) {
 				return
 			}
 		}
@@ -50,15 +49,18 @@ func bfs[K comparable](grafo TDAGrafo.Grafo[K], origenes []K, limite int, padres
 }
 
 func reconstruirCaminoMinimo[K comparable](padres TDADiccionario.Diccionario[K, K], destino K) []K {
-	camino := []K{destino}
+	pila := TDAPila.CrearPilaDinamica[K]()
 	actual := destino
+	pila.Apilar(actual)
 
 	for padres.Pertenece(actual) {
 		actual = padres.Obtener(actual)
-		camino = append(camino, actual)
+		pila.Apilar(actual)
 	}
-	for i, j := 0, len(camino)-1; i < j; i, j = i+1, j-1 {
-		camino[i], camino[j] = camino[j], camino[i]
+
+	camino := []K{}
+	for !pila.EstaVacia() {
+		camino = append(camino, pila.Desapilar())
 	}
 
 	return camino
@@ -79,7 +81,7 @@ func CaminoMinimoOrigenDestino[K comparable](grafo TDAGrafo.Grafo[K], origen, de
 	padres := TDADiccionario.CrearHash[K, K]()
 	orden := TDADiccionario.CrearHash[K, int]()
 
-	bfs(grafo, []K{origen}, _SIN_LIMITE, padres, orden, func(v, w K, esNuevo bool) bool {
+	bfs(grafo, []K{origen}, _SIN_LIMITE, padres, orden, func(v, w K) bool {
 		return w != destino
 	})
 
@@ -108,6 +110,7 @@ func CaminoMinimoAObjetivos[K comparable](grafo TDAGrafo.Grafo[K], origenes []K,
 			prioridad.Guardar(objetivo, i)
 		}
 	}
+
 	origenesExistentes := verificarValidez(origenes, grafo)
 	if len(origenesExistentes) == 0 {
 		return nil
@@ -133,14 +136,12 @@ func CaminoMinimoAObjetivos[K comparable](grafo TDAGrafo.Grafo[K], origenes []K,
 	padres := TDADiccionario.CrearHash[K, K]()
 	orden := TDADiccionario.CrearHash[K, int]()
 
-	bfs(grafo, origenesExistentes, _SIN_LIMITE, padres, orden, func(v, w K, esNuevo bool) bool {
-		if !esNuevo {
-			return true
-		}
+	bfs(grafo, origenesExistentes, _SIN_LIMITE, padres, orden, func(v, w K) bool {
 		distancia := orden.Obtener(w)
 		if encontrado && distancia > mejorDistancia {
 			return false
 		}
+
 		if prioridad.Pertenece(w) {
 			if !encontrado || prioridad.Obtener(w) < prioridad.Obtener(mejor) {
 				mejor = w
@@ -166,10 +167,8 @@ func VerticesHastaDistancia[K comparable](grafo TDAGrafo.Grafo[K], origen K, n i
 	padres := TDADiccionario.CrearHash[K, K]()
 	orden := TDADiccionario.CrearHash[K, int]()
 
-	bfs(grafo, []K{origen}, n, padres, orden, func(v, w K, esNuevo bool) bool {
-		if esNuevo {
-			resultado = append(resultado, w)
-		}
+	bfs(grafo, []K{origen}, n, padres, orden, func(v, w K) bool {
+		resultado = append(resultado, w)
 		return true
 	})
 
@@ -181,27 +180,35 @@ func CicloCamino[K comparable](grafo TDAGrafo.Grafo[K], origen K) []K {
 	if !grafo.HayVertice(origen) {
 		return nil
 	}
-
+	if apuntaA(grafo, origen, origen) {
+		return []K{origen, origen}
+	}
 	padres := TDADiccionario.CrearHash[K, K]()
 	orden := TDADiccionario.CrearHash[K, int]()
-
 	var cierre K
 	encontrado := false
 
-	bfs(grafo, []K{origen}, _SIN_LIMITE, padres, orden, func(v, w K, esNuevo bool) bool {
-		if w == origen {
-			cierre = v
+	bfs(grafo, []K{origen}, _SIN_LIMITE, padres, orden, func(v, w K) bool {
+		if apuntaA(grafo, w, origen) {
+			cierre = w
 			encontrado = true
 			return false
 		}
 		return true
 	})
-
 	if !encontrado {
 		return nil
 	}
-
 	return append(reconstruirCaminoMinimo(padres, cierre), origen)
+}
+
+func apuntaA[K comparable](grafo TDAGrafo.Grafo[K], v, w K) bool {
+	for _, i := range grafo.Adyacentes(v) {
+		if i == w {
+			return true
+		}
+	}
+	return false
 }
 
 /****** 7 - Componentes Fuertemente Conexas ********/
@@ -216,11 +223,9 @@ func CFC[K comparable](grafo TDAGrafo.Grafo[K]) [][]K {
 			pila := TDAPila.CrearPilaDinamica[K]()
 			apilados := TDADiccionario.CrearHash[K, bool]()
 			contadorGlobal := 0
-
 			dfsCFC(grafo, v, visitados, orden, masBajo, pila, apilados, &resultados, &contadorGlobal)
 		}
 	}
-
 	return resultados
 }
 
@@ -244,26 +249,19 @@ func dfsCFC[K comparable](grafo TDAGrafo.Grafo[K], v K, visitados TDADiccionario
 
 	if orden.Obtener(v) == masBajo.Obtener(v) {
 		nuevaCFC := []K{}
-
 		for {
 			w := pila.Desapilar()
 			apilados.Borrar(w)
 			nuevaCFC = append(nuevaCFC, w)
-
 			if w == v {
 				break
 			}
 		}
-
 		*cfcs = append(*cfcs, nuevaCFC)
 	}
 }
 
-
-
-
 /** 2 **/
-
 func EntrantesDeCadaVertice[K comparable](grafo TDAGrafo.Grafo[K]) TDADiccionario.Diccionario[K, []K] {
 	entrantes := TDADiccionario.CrearHash[K, []K]()
 	vertices := grafo.ObtenerVertices()
@@ -280,35 +278,60 @@ func EntrantesDeCadaVertice[K comparable](grafo TDAGrafo.Grafo[K]) TDADiccionari
 
 func PageRank[K comparable](grafo TDAGrafo.Grafo[K]) TDADiccionario.Diccionario[K, float64] {
 	vertices := grafo.ObtenerVertices()
-	n := float64(len(vertices))
-	entrantes := EntrantesDeCadaVertice(grafo)
-	puntajes := TDADiccionario.CrearHash[K, float64]()
-	for _, v := range vertices {
-		puntajes.Guardar(v, 1/n)
+	n := len(vertices)
+	posiciones := TDADiccionario.CrearHash[K, int]()
+	for i, v := range vertices {
+		posiciones.Guardar(v, i)
 	}
 
-	for {
-		nuevos := TDADiccionario.CrearHash[K, float64]()
-		diferencia := 0.0
-		for _, v := range vertices {
-			suma := 0.0
-			for _, u := range entrantes.Obtener(v) {
-				suma += puntajes.Obtener(u) / float64(len(grafo.Adyacentes(u)))
-			}
-			nuevo := (1-_AMORTIGUACION)/n + _AMORTIGUACION*suma
-			nuevos.Guardar(v, nuevo)
-			diferencia += math.Abs(nuevo - puntajes.Obtener(v))
-		}
+	adyacentesPos := make([][]int, n)
+	gradoSalida := make([]int, n)
+	for i, v := range vertices {
+		adyacentes := grafo.Adyacentes(v)
+		gradoSalida[i] = len(adyacentes)
 
-		puntajes = nuevos
+		for _, w := range adyacentes {
+			adyacentesPos[i] = append(adyacentesPos[i], posiciones.Obtener(w))
+		}
+	}
+
+	actuales := make([]float64, n)
+	nuevos := make([]float64, n)
+	aportes := make([]float64, n)
+
+	for i := range actuales {
+		actuales[i] = 1 / float64(n)
+	}
+
+	for { //... pr(w) / l(w) (?)
+		for i := range actuales {
+			aportes[i] = 0
+			if gradoSalida[i] > 0 {
+				aportes[i] = actuales[i] / float64(gradoSalida[i])
+			}
+		}
+		diferencia := 0.0
+		for i := range nuevos {
+			suma := 0.0
+			for _, j := range adyacentesPos[i] {
+				suma += aportes[j]
+			}
+			nuevos[i] = (1-_AMORTIGUACION)/float64(n) + _AMORTIGUACION*suma
+			diferencia += math.Abs(nuevos[i] - actuales[i])
+		}
+		actuales, nuevos = nuevos, actuales
 		if diferencia < _TOLERANCIA {
 			break
 		}
 	}
+	puntajes := TDADiccionario.CrearHash[K, float64]()
+	for i, v := range vertices {
+		puntajes.Guardar(v, actuales[i])
+	}
 	return puntajes
 }
 
-//MAYOR A MENOR
+// MAYOR A MENOR
 func OrdenarPorPuntaje[K comparable](puntajes TDADiccionario.Diccionario[K, float64]) []K {
 	vertices := make([]K, 0, puntajes.Cantidad())
 	puntajes.Iterar(func(v K, _ float64) bool {
@@ -334,8 +357,6 @@ func OrdenarPorPuntaje[K comparable](puntajes TDADiccionario.Diccionario[K, floa
 	return ranking
 }
 
-
-
 /*** 4 ***/
 func Comunidades[K comparable](grafo TDAGrafo.Grafo[K]) [][]K {
 	vertices := grafo.ObtenerVertices()
@@ -353,16 +374,12 @@ func Comunidades[K comparable](grafo TDAGrafo.Grafo[K]) [][]K {
 			entrantesPos[i] = append(entrantesPos[i], posiciones.Obtener(u))
 		}
 	}
-	// 1. Cada vértice arranca con su propia etiqueta.
+	//Cada vértice arranca con su propia etiqueta.
 	etiquetas := make([]int, n)
 	for i := range etiquetas {
 		etiquetas[i] = i
 	}
-	// 2. Orden aleatorio, fijo para todas las iteraciones.
 	orden := rand.Perm(n)
-
-	// 3. Cada vértice toma la etiqueta más frecuente entre sus entrantes.
-	//    La actualización es asincrónica: se usan las etiquetas más recientes.
 	for iteracion := 0; iteracion < _MAX_ITERACIONES_COMUNIDADES; iteracion++ {
 		huboCambios := false
 		for _, i := range orden {
@@ -379,10 +396,9 @@ func Comunidades[K comparable](grafo TDAGrafo.Grafo[K]) [][]K {
 			break
 		}
 	}
-	// 4. Agrupo los vértices según su etiqueta final.
+	//Agrupo los vértices según su etiqueta final.
 	indiceComunidad := TDADiccionario.CrearHash[int, int]()
 	comunidades := [][]K{}
-
 	for i, v := range vertices {
 		etiqueta := etiquetas[i]
 		if !indiceComunidad.Pertenece(etiqueta) {
@@ -392,20 +408,15 @@ func Comunidades[K comparable](grafo TDAGrafo.Grafo[K]) [][]K {
 		indice := indiceComunidad.Obtener(etiqueta)
 		comunidades[indice] = append(comunidades[indice], v)
 	}
-
 	return comunidades
 }
 
-// etiquetaMasFrecuente devuelve la etiqueta que más se repite entre los vecinos.
-// En caso de empate, devuelve la primera que alcanzó la frecuencia máxima.
 func etiquetaMasFrecuente(vecinos []int, etiquetas []int) int {
 	frecuencias := TDADiccionario.CrearHash[int, int]()
 	mejor := etiquetas[vecinos[0]]
 	mejorFrecuencia := 0
-
 	for _, j := range vecinos {
 		etiqueta := etiquetas[j]
-
 		frecuencia := 1
 		if frecuencias.Pertenece(etiqueta) {
 			frecuencia = frecuencias.Obtener(etiqueta) + 1
@@ -417,6 +428,5 @@ func etiquetaMasFrecuente(vecinos []int, etiquetas []int) int {
 			mejorFrecuencia = frecuencia
 		}
 	}
-
 	return mejor
 }

@@ -99,4 +99,3 @@ func (grafo *grafoDiccionario[K]) verificarExistenciaVertice(v K) {
 		panic(_MENSAJE_NO_VERTICE)
 	}
 }
-

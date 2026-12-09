@@ -1,20 +1,20 @@
 package main
 
 import (
-	"tp3/biblioteca"
-	TDAGrafo "tp3/grafo"
-	"strings"
 	"fmt"
 	"strconv"
+	"strings"
+	"tp3/biblioteca"
+	TDAGrafo "tp3/grafo"
 )
 
 const (
 	_SEGUIMIENTO_IMPOSIBLE = "Seguimiento imposible"
 	_SEPARADOR_CAMINO      = " -> "
-	_NO_SE_ENCONTRO          = "No se encontro recorrido"
-	_SEPARADOR_LISTA 	 = ", "
+	_NO_SE_ENCONTRO        = "No se encontro recorrido"
+	_SEPARADOR_LISTA       = ", "
 	_SEPARADOR_PARAMETROS  = ","
-	_MIN_PARAMETROS = 2
+	_MIN_PARAMETROS        = 2
 
 	_CMD_MIN_SEGUIMIENTOS = "min_seguimientos"
 	_CMD_MAS_IMP          = "mas_imp"
@@ -22,18 +22,18 @@ const (
 	_CMD_DIVULGAR         = "divulgar"
 	_CMD_DIVULGAR_CICLO   = "divulgar_ciclo"
 	_CMD_CFC              = "cfc"
-	_CMD_COMUNIDADES       = "comunidades"
-	_CMD_DESCONOCIDO        = "comando desconocido"
+	_CMD_COMUNIDADES      = "comunidades"
+	_CMD_DESCONOCIDO      = "comando desconocido"
 )
 
 type algoPoli struct {
-	grafo   TDAGrafo.Grafo[string]
-	ranking []string
-	cfcs    [][]string
+	grafo                 TDAGrafo.Grafo[string]
+	ranking               []string
+	cfcs                  [][]string
 	comunidadesCalculadas [][]string
 }
 
-func (a *algoPoli) ejecutarComando(linea string) {
+func (algopoli *algoPoli) ejecutarComando(linea string) {
 	campos := strings.Fields(linea)
 	if len(campos) == 0 {
 		return
@@ -43,41 +43,41 @@ func (a *algoPoli) ejecutarComando(linea string) {
 	parametros := campos[1:]
 
 	switch comando {
-		case _CMD_MIN_SEGUIMIENTOS:
-			a.minSeguimientos(parametros)
-		case _CMD_MAS_IMP:
-			a.masImportantes(parametros)
-		case _CMD_PERSECUCION:
-			a.persecucion(parametros)
-		case _CMD_COMUNIDADES:
-			a.comunidades(parametros)
-		case _CMD_DIVULGAR:
-			a.divulgar(parametros)
-		case _CMD_DIVULGAR_CICLO:
-			a.divulgarCiclo(parametros)
-		case _CMD_CFC:
-			a.cfc()
-		default:
-			fmt.Println(_CMD_DESCONOCIDO) 
+	case _CMD_MIN_SEGUIMIENTOS:
+		algopoli.minSeguimientos(parametros)
+	case _CMD_MAS_IMP:
+		algopoli.masImportantes(parametros)
+	case _CMD_PERSECUCION:
+		algopoli.persecucion(parametros)
+	case _CMD_COMUNIDADES:
+		algopoli.comunidades(parametros)
+	case _CMD_DIVULGAR:
+		algopoli.divulgar(parametros)
+	case _CMD_DIVULGAR_CICLO:
+		algopoli.divulgarCiclo(parametros)
+	case _CMD_CFC:
+		algopoli.cfc()
+	default:
+		fmt.Println(_CMD_DESCONOCIDO)
 	}
 }
 
-func (a *algoPoli) obtenerRanking() []string {
-	if a.ranking == nil {
-		puntajes := biblioteca.PageRank(a.grafo)
-		a.ranking = biblioteca.OrdenarPorPuntaje(puntajes)
+func (algopoli *algoPoli) obtenerRanking() []string {
+	if algopoli.ranking == nil {
+		puntajes := biblioteca.PageRank(algopoli.grafo)
+		algopoli.ranking = biblioteca.OrdenarPorPuntaje(puntajes)
 	}
 
-	return a.ranking
+	return algopoli.ranking
 }
 
 /*1*/
-func (a *algoPoli) minSeguimientos(parametros []string) {
+func (algopoli *algoPoli) minSeguimientos(parametros []string) {
 	if len(parametros) != 2 {
 		return
 	}
 
-	camino := biblioteca.CaminoMinimoOrigenDestino(a.grafo, parametros[0], parametros[1])
+	camino := biblioteca.CaminoMinimoOrigenDestino(algopoli.grafo, parametros[0], parametros[1])
 	if camino == nil {
 		fmt.Println(_SEGUIMIENTO_IMPOSIBLE)
 		return
@@ -87,13 +87,16 @@ func (a *algoPoli) minSeguimientos(parametros []string) {
 }
 
 /*2*/
-func (a *algoPoli) masImportantes(parametros []string) {
+func (algopoli *algoPoli) masImportantes(parametros []string) {
 	if len(parametros) != 1 {
 		return
 	}
 
-	cantidad, _ := strconv.Atoi(parametros[0])
-	ranking := a.obtenerRanking()
+	cantidad, err := strconv.Atoi(parametros[0])
+	if err != nil || cantidad < 0 {
+		return
+	}
+	ranking := algopoli.obtenerRanking()
 	if cantidad > len(ranking) {
 		cantidad = len(ranking)
 	}
@@ -102,19 +105,21 @@ func (a *algoPoli) masImportantes(parametros []string) {
 }
 
 /*3*/
-func (a *algoPoli) persecucion(parametros []string) {
+func (algopoli *algoPoli) persecucion(parametros []string) {
 	if len(parametros) != _MIN_PARAMETROS {
 		return
 	}
 	agentes := strings.Split(parametros[0], _SEPARADOR_PARAMETROS)
-	k, _ := strconv.Atoi(parametros[1])
-
-	ranking := a.obtenerRanking()
+	k, err := strconv.Atoi(parametros[1])
+	if err != nil || k <= 0 {
+		return
+	}
+	ranking := algopoli.obtenerRanking()
 	if k > len(ranking) {
 		k = len(ranking)
 	}
 
-	camino := biblioteca.CaminoMinimoAObjetivos(a.grafo, agentes, ranking[:k])
+	camino := biblioteca.CaminoMinimoAObjetivos(algopoli.grafo, agentes, ranking[:k])
 	if camino == nil {
 		fmt.Println(_SEGUIMIENTO_IMPOSIBLE)
 		return
@@ -123,7 +128,7 @@ func (a *algoPoli) persecucion(parametros []string) {
 }
 
 /*4*/
-func (a *algoPoli) comunidades(parametros []string) {
+func (algopoli *algoPoli) comunidades(parametros []string) {
 	if len(parametros) != 1 {
 		return
 	}
@@ -133,12 +138,12 @@ func (a *algoPoli) comunidades(parametros []string) {
 		return
 	}
 
-	if a.comunidadesCalculadas == nil {
-		a.comunidadesCalculadas = biblioteca.Comunidades(a.grafo)
+	if algopoli.comunidadesCalculadas == nil {
+		algopoli.comunidadesCalculadas = biblioteca.Comunidades(algopoli.grafo)
 	}
 
 	numero := 1
-	for _, comunidad := range a.comunidadesCalculadas {
+	for _, comunidad := range algopoli.comunidadesCalculadas {
 		if len(comunidad) < minimo {
 			continue
 		}
@@ -148,9 +153,8 @@ func (a *algoPoli) comunidades(parametros []string) {
 	}
 }
 
-
 /*5*/
-func (a *algoPoli) divulgar(parametros []string) {
+func (algopoli *algoPoli) divulgar(parametros []string) {
 	if len(parametros) != _MIN_PARAMETROS {
 		return
 	}
@@ -160,17 +164,17 @@ func (a *algoPoli) divulgar(parametros []string) {
 		return
 	}
 
-	alcanzados := biblioteca.VerticesHastaDistancia(a.grafo, parametros[0], n)
+	alcanzados := biblioteca.VerticesHastaDistancia(algopoli.grafo, parametros[0], n)
 	fmt.Println(strings.Join(alcanzados, _SEPARADOR_LISTA))
 }
 
 /*6*/
-func (a *algoPoli) divulgarCiclo(parametros []string) {
+func (algopoli *algoPoli) divulgarCiclo(parametros []string) {
 	if len(parametros) != 1 {
 		return
 	}
 
-	ciclo := biblioteca.CicloCamino(a.grafo, parametros[0])
+	ciclo := biblioteca.CicloCamino(algopoli.grafo, parametros[0])
 	if ciclo == nil {
 		fmt.Println(_NO_SE_ENCONTRO)
 		return
@@ -180,13 +184,13 @@ func (a *algoPoli) divulgarCiclo(parametros []string) {
 }
 
 /*7*/
-func (a *algoPoli) cfc() {
-	if a.cfcs == nil {
-		a.cfcs = biblioteca.CFC(a.grafo)
+func (algopoli *algoPoli) cfc() {
+	if algopoli.cfcs == nil {
+		algopoli.cfcs = biblioteca.CFC(algopoli.grafo)
 	}
 
 	i := 1
-	for _, cfc := range a.cfcs {
+	for _, cfc := range algopoli.cfcs {
 		fmt.Printf("CFC %d: %s\n", i, strings.Join(cfc, _SEPARADOR_LISTA))
 		i++
 	}
