@@ -22,6 +22,9 @@ func CrearGrafo[K comparable](dirigido bool) Grafo[K] {
 }
 
 func (grafo *grafoDiccionario[K]) AgregarVertice(v K) {
+	if grafo.HayVertice(v) {
+		return
+	}
 	grafo.vertices.Guardar(v, TDADiccionario.CrearHash[K, int]())
 }
 
