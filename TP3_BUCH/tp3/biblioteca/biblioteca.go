@@ -7,12 +7,17 @@ import (
 	TDAPila "tdas/pila"
 	TDAHeap "tdas/cola_prioridad"
 	"math"
+	"math/rand"
 )
 
 const (
 	_SIN_LIMITE = -1
 	_AMORTIGUACION   = 0.85 //lo que dice en el apunte de wiki del enunciado
 	_TOLERANCIA      = 0.000001 //más precision 
+	_RESULTADO_MAYOR = 1
+	_RESULTADO_MENOR = -1
+	_RESULTADO_IGUAL = 0
+	_MAX_ITERACIONES_COMUNIDADES = 100
 )
 
 /*    5 / 7      */
@@ -256,6 +261,7 @@ func dfsCFC[K comparable](grafo TDAGrafo.Grafo[K], v K, visitados TDADiccionario
 
 
 
+
 /** 2 **/
 
 func EntrantesDeCadaVertice[K comparable](grafo TDAGrafo.Grafo[K]) TDADiccionario.Diccionario[K, []K] {
@@ -314,16 +320,103 @@ func OrdenarPorPuntaje[K comparable](puntajes TDADiccionario.Diccionario[K, floa
 		puntajeA := puntajes.Obtener(a)
 		puntajeB := puntajes.Obtener(b)
 		if puntajeA > puntajeB {
-			return 1
+			return _RESULTADO_MAYOR
 		}
 		if puntajeA < puntajeB {
-			return -1
+			return _RESULTADO_MENOR
 		}
-		return 0
+		return _RESULTADO_IGUAL
 	})
 	ranking := make([]K, 0, len(vertices))
 	for !heap.EstaVacia() {
 		ranking = append(ranking, heap.Desencolar())
 	}
 	return ranking
+}
+
+
+
+/*** 4 ***/
+func Comunidades[K comparable](grafo TDAGrafo.Grafo[K]) [][]K {
+	vertices := grafo.ObtenerVertices()
+	n := len(vertices)
+
+	posiciones := TDADiccionario.CrearHash[K, int]()
+	for i, v := range vertices {
+		posiciones.Guardar(v, i)
+	}
+
+	entrantes := EntrantesDeCadaVertice(grafo)
+	entrantesPos := make([][]int, n)
+	for i, v := range vertices {
+		for _, u := range entrantes.Obtener(v) {
+			entrantesPos[i] = append(entrantesPos[i], posiciones.Obtener(u))
+		}
+	}
+	// 1. Cada vértice arranca con su propia etiqueta.
+	etiquetas := make([]int, n)
+	for i := range etiquetas {
+		etiquetas[i] = i
+	}
+	// 2. Orden aleatorio, fijo para todas las iteraciones.
+	orden := rand.Perm(n)
+
+	// 3. Cada vértice toma la etiqueta más frecuente entre sus entrantes.
+	//    La actualización es asincrónica: se usan las etiquetas más recientes.
+	for iteracion := 0; iteracion < _MAX_ITERACIONES_COMUNIDADES; iteracion++ {
+		huboCambios := false
+		for _, i := range orden {
+			if len(entrantesPos[i]) == 0 {
+				continue
+			}
+			nueva := etiquetaMasFrecuente(entrantesPos[i], etiquetas)
+			if nueva != etiquetas[i] {
+				etiquetas[i] = nueva
+				huboCambios = true
+			}
+		}
+		if !huboCambios {
+			break
+		}
+	}
+	// 4. Agrupo los vértices según su etiqueta final.
+	indiceComunidad := TDADiccionario.CrearHash[int, int]()
+	comunidades := [][]K{}
+
+	for i, v := range vertices {
+		etiqueta := etiquetas[i]
+		if !indiceComunidad.Pertenece(etiqueta) {
+			indiceComunidad.Guardar(etiqueta, len(comunidades))
+			comunidades = append(comunidades, []K{})
+		}
+		indice := indiceComunidad.Obtener(etiqueta)
+		comunidades[indice] = append(comunidades[indice], v)
+	}
+
+	return comunidades
+}
+
+// etiquetaMasFrecuente devuelve la etiqueta que más se repite entre los vecinos.
+// En caso de empate, devuelve la primera que alcanzó la frecuencia máxima.
+func etiquetaMasFrecuente(vecinos []int, etiquetas []int) int {
+	frecuencias := TDADiccionario.CrearHash[int, int]()
+	mejor := etiquetas[vecinos[0]]
+	mejorFrecuencia := 0
+
+	for _, j := range vecinos {
+		etiqueta := etiquetas[j]
+
+		frecuencia := 1
+		if frecuencias.Pertenece(etiqueta) {
+			frecuencia = frecuencias.Obtener(etiqueta) + 1
+		}
+		frecuencias.Guardar(etiqueta, frecuencia)
+
+		if frecuencia > mejorFrecuencia {
+			mejor = etiqueta
+			mejorFrecuencia = frecuencia
+		}
+	}
+
+	return mejor
 }

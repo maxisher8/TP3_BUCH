@@ -23,12 +23,14 @@ const (
 	_CMD_DIVULGAR_CICLO   = "divulgar_ciclo"
 	_CMD_CFC              = "cfc"
 	_CMD_COMUNIDADES       = "comunidades"
+	_CMD_DESCONOCIDO        = "comando desconocido"
 )
 
 type algoPoli struct {
 	grafo   TDAGrafo.Grafo[string]
 	ranking []string
 	cfcs    [][]string
+	comunidadesCalculadas [][]string
 }
 
 func (a *algoPoli) ejecutarComando(linea string) {
@@ -41,20 +43,22 @@ func (a *algoPoli) ejecutarComando(linea string) {
 	parametros := campos[1:]
 
 	switch comando {
-	case _CMD_MIN_SEGUIMIENTOS:
-		a.minSeguimientos(parametros)
-	case _CMD_MAS_IMP:
-		a.masImportantes(parametros)
-	case _CMD_PERSECUCION:
-		a.persecucion(parametros)
-	case _CMD_COMUNIDADES:
-		a.comunidades(parametros)
-	case _CMD_DIVULGAR:
-		a.divulgar(parametros)
-	case _CMD_DIVULGAR_CICLO:
-		a.divulgarCiclo(parametros)
-	case _CMD_CFC:
-		a.cfc()
+		case _CMD_MIN_SEGUIMIENTOS:
+			a.minSeguimientos(parametros)
+		case _CMD_MAS_IMP:
+			a.masImportantes(parametros)
+		case _CMD_PERSECUCION:
+			a.persecucion(parametros)
+		case _CMD_COMUNIDADES:
+			a.comunidades(parametros)
+		case _CMD_DIVULGAR:
+			a.divulgar(parametros)
+		case _CMD_DIVULGAR_CICLO:
+			a.divulgarCiclo(parametros)
+		case _CMD_CFC:
+			a.cfc()
+		default:
+			fmt.Println(_CMD_DESCONOCIDO) 
 	}
 }
 
@@ -144,6 +148,7 @@ func (a *algoPoli) comunidades(parametros []string) {
 	}
 }
 
+
 /*5*/
 func (a *algoPoli) divulgar(parametros []string) {
 	if len(parametros) != _MIN_PARAMETROS {
@@ -180,8 +185,9 @@ func (a *algoPoli) cfc() {
 		a.cfcs = biblioteca.CFC(a.grafo)
 	}
 
-	fmt.Print("CFC 1: ")
+	i := 1
 	for _, cfc := range a.cfcs {
-		fmt.Println(strings.Join(cfc, _SEPARADOR_LISTA))
+		fmt.Printf("CFC %d: %s\n", i, strings.Join(cfc, _SEPARADOR_LISTA))
+		i++
 	}
 }
